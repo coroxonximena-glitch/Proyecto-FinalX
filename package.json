@@ -1,0 +1,17 @@
+{
+  "name": "proyecto-final-x",
+  "version": "1.0.0",
+  "description": "Este es el repositorio del **Proyecto Final Integrador**, un sistema web formal y estético que unifica los 6 CRUDs asignados a los distintos grupos de estudiantes. El sistema cuenta con un control de acceso centralizado (**Login**) y un panel de control interactivo (**Dashboard**) desarrollado con tecnologías modernas de desarrollo web.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "pg": "^8.22.0"
+  }
+}
