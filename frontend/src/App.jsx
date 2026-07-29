@@ -4,6 +4,7 @@ function App() {
   const [isLogged, setIsLogged] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [cargando, setCargando] = useState(false);
 
   const [computadoras, setComputadoras] = useState([]);
   const [form, setForm] = useState({ marca: '', modelo: '', procesador: '', ram: '', precio: '' });
@@ -11,43 +12,63 @@ function App() {
   // --- FUNCIONES DE LOGIN ---
   const handleLogin = async (e) => {
     e.preventDefault();
-    const res = await fetch('https://proyecto-finalx-production.up.railway.app/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
-    const data = await res.json();
-    if (data.success) {
-      setIsLogged(true);
-      cargarComputadoras();
-    } else {
-      alert('Datos incorrectos');
+    setCargando(true);
+    try {
+      const res = await fetch('https://proyecto-finalx-production.up.railway.app/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setIsLogged(true);
+        cargarComputadoras();
+      } else {
+        alert('Usuario o contraseña incorrectos');
+      }
+    } catch (error) {
+      console.error("Error al conectar con el servidor:", error);
+      alert('El servidor está despertando o hay un problema de conexión. Inténtalo de nuevo en unos segundos.');
+    } finally {
+      setCargando(false);
     }
   };
 
   // --- FUNCIONES DEL CRUD ---
   const cargarComputadoras = async () => {
-    const res = await fetch('https://proyecto-finalx-production.up.railway.app/computadoras');
-    const data = await res.json();
-    setComputadoras(data);
+    try {
+      const res = await fetch('https://proyecto-finalx-production.up.railway.app/computadoras');
+      const data = await res.json();
+      setComputadoras(data);
+    } catch (error) {
+      console.error("Error al cargar computadoras:", error);
+    }
   };
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const guardarComputadora = async (e) => {
     e.preventDefault();
-    await fetch('https://proyecto-finalx-production.up.railway.app/computadoras', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(form)
-    });
-    setForm({ marca: '', modelo: '', procesador: '', ram: '', precio: '' });
-    cargarComputadoras();
+    try {
+      await fetch('https://proyecto-finalx-production.up.railway.app/computadoras', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form)
+      });
+      setForm({ marca: '', modelo: '', procesador: '', ram: '', precio: '' });
+      cargarComputadoras();
+    } catch (error) {
+      console.error("Error al guardar:", error);
+    }
   };
 
   const eliminarComputadora = async (id) => {
-    await fetch(`https://proyecto-finalx-production.up.railway.app/computadoras/${id}`, { method: 'DELETE' });
-    cargarComputadoras();
+    try {
+      await fetch(`https://proyecto-finalx-production.up.railway.app/computadoras/${id}`, { method: 'DELETE' });
+      cargarComputadoras();
+    } catch (error) {
+      console.error("Error al eliminar:", error);
+    }
   };
 
   // --- VISTAS ---
@@ -55,14 +76,28 @@ function App() {
   // 1. Pantalla de Login
   if (!isLogged) {
     return (
-      <div style={{ textAlign: 'center', marginTop: '100px' }}>
+      <div style={{ textAlign: 'center', marginTop: '100px', fontFamily: 'sans-serif' }}>
         <h2>Iniciar Sesión</h2>
         <form onSubmit={handleLogin}>
-          <input type="text" placeholder="Usuario" onChange={e => setUsername(e.target.value)} required />
+          <input
+            type="text"
+            placeholder="Usuario"
+            value={username}
+            onChange={e => setUsername(e.target.value)}
+            required
+          />
           <br /><br />
-          <input type="password" placeholder="Contraseña" onChange={e => setPassword(e.target.value)} required />
+          <input
+            type="password"
+            placeholder="Contraseña"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            required
+          />
           <br /><br />
-          <button type="submit">Entrar</button>
+          <button type="submit" disabled={cargando}>
+            {cargando ? 'Conectando (despertando servidor)...' : 'Entrar'}
+          </button>
         </form>
       </div>
     );
@@ -70,7 +105,7 @@ function App() {
 
   // 2. Pantalla del CRUD (si ya inició sesión)
   return (
-    <div style={{ padding: '20px' }}>
+    <div style={{ padding: '20px', fontFamily: 'sans-serif' }}>
       <h2>CRUD de Computadoras</h2>
 
       {/* Formulario */}
