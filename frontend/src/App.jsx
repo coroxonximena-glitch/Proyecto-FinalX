@@ -1,29 +1,117 @@
-import React from 'react';
-import { AuthProvider, useAuth } from './context/AuthContext';
-import Login from './components/Login';
-import Dashboard from './components/Dashboard';
+import { useState } from 'react';
 
-function MainApp() {
-  const { token, loading } = useAuth();
+function App() {
+  const [isLogged, setIsLogged] = useState(false);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
 
-  if (loading) {
+  const [computadoras, setComputadoras] = useState([]);
+  const [form, setForm] = useState({ marca: '', modelo: '', procesador: '', ram: '', precio: '' });
+
+  // --- FUNCIONES DE LOGIN ---
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    const res = await fetch('https://proyecto-finalx-production.up.railway.app/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (data.success) {
+      setIsLogged(true);
+      cargarComputadoras();
+    } else {
+      alert('Datos incorrectos');
+    }
+  };
+
+  // --- FUNCIONES DEL CRUD ---
+  const cargarComputadoras = async () => {
+    const res = await fetch('https://proyecto-finalx-production.up.railway.app/computadoras');
+    const data = await res.json();
+    setComputadoras(data);
+  };
+
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const guardarComputadora = async (e) => {
+    e.preventDefault();
+    await fetch('https://proyecto-finalx-production.up.railway.app/computadoras', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(form)
+    });
+    setForm({ marca: '', modelo: '', procesador: '', ram: '', precio: '' });
+    cargarComputadoras();
+  };
+
+  const eliminarComputadora = async (id) => {
+    await fetch(`https://proyecto-finalx-production.up.railway.app/computadoras/${id}`, { method: 'DELETE' });
+    cargarComputadoras();
+  };
+
+  // --- VISTAS ---
+
+  // 1. Pantalla de Login
+  if (!isLogged) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100 select-none">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin"></div>
-          <p className="text-slate-400 text-sm font-semibold tracking-wider">Cargando sistema...</p>
-        </div>
+      <div style={{ textAlign: 'center', marginTop: '100px' }}>
+        <h2>Iniciar Sesión</h2>
+        <form onSubmit={handleLogin}>
+          <input type="text" placeholder="Usuario" onChange={e => setUsername(e.target.value)} required />
+          <br /><br />
+          <input type="password" placeholder="Contraseña" onChange={e => setPassword(e.target.value)} required />
+          <br /><br />
+          <button type="submit">Entrar</button>
+        </form>
       </div>
     );
   }
 
-  return token ? <Dashboard /> : <Login />;
-}
-
-export default function App() {
+  // 2. Pantalla del CRUD (si ya inició sesión)
   return (
-    <AuthProvider>
-      <MainApp />
-    </AuthProvider>
+    <div style={{ padding: '20px' }}>
+      <h2>CRUD de Computadoras</h2>
+
+      {/* Formulario */}
+      <form onSubmit={guardarComputadora} style={{ marginBottom: '20px' }}>
+        <input name="marca" value={form.marca} onChange={handleChange} placeholder="Marca" required />
+        <input name="modelo" value={form.modelo} onChange={handleChange} placeholder="Modelo" required />
+        <input name="procesador" value={form.procesador} onChange={handleChange} placeholder="Procesador" required />
+        <input name="ram" value={form.ram} onChange={handleChange} placeholder="RAM" required />
+        <input name="precio" type="number" value={form.precio} onChange={handleChange} placeholder="Precio" required />
+        <button type="submit">Guardar Computadora</button>
+      </form>
+
+      {/* Tabla Clásica */}
+      <table border="1" cellPadding="8" style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
+        <thead>
+          <tr>
+            <th>Marca</th>
+            <th>Modelo</th>
+            <th>Procesador</th>
+            <th>RAM</th>
+            <th>Precio</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          {computadoras.map(pc => (
+            <tr key={pc.id}>
+              <td>{pc.marca}</td>
+              <td>{pc.modelo}</td>
+              <td>{pc.procesador}</td>
+              <td>{pc.ram}</td>
+              <td>Q{pc.precio}</td>
+              <td>
+                <button onClick={() => eliminarComputadora(pc.id)}>Eliminar</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
+
+export default App;
