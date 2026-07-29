@@ -21,6 +21,8 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+app.use(cors());
+
 
 // Middlewares
 app.use(cors());
@@ -33,7 +35,7 @@ async function initializeDatabase() {
     const sqlPath = path.join(__dirname, 'schema.sql');
     if (fs.existsSync(sqlPath)) {
       const sql = fs.readFileSync(sqlPath, 'utf8');
-      
+
       // Split the script into separate statements to run them or execute them together.
       // pool.query can execute multiple queries if separated by semicolons in PostgreSQL.
       await pool.query(sql);
